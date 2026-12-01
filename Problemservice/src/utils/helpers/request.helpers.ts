@@ -1,13 +1,9 @@
-import { AsyncLocalStorage } from "async_hooks";
+import { AsyncLocalStorage } from 'async_hooks';
 
 type AsyncLocalStorageType = {
     correlationId: string;
-}
+};
 
-export const asyncLocalStorage = new AsyncLocalStorage<AsyncLocalStorageType>(); // Created an instance of AsyncLocalStorage
+export const asyncLocalStorage = new AsyncLocalStorage<AsyncLocalStorageType>();
 
-
-export const getCorrelationId = () => {
-    const asyncStore = asyncLocalStorage.getStore();
-    return asyncStore?.correlationId || 'unknown-error-while-creating-correlation-id'; // Default value if not found 
-}
+export const getCorrelationId = () => asyncLocalStorage.getStore()?.correlationId || 'none';

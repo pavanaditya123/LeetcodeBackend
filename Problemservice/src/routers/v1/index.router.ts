@@ -1,10 +1,11 @@
 import express from 'express';
+import { ProblemService } from '../../services/problem.service';
 import pingRouter from './ping.router';
+import { problemRouter } from './problem.router';
 
-const v1Router = express.Router();
-
-
-
-v1Router.use('/ping',  pingRouter);
-
-export default v1Router;
+export const v1Router = (service: ProblemService) => {
+    const router = express.Router();
+    router.use('/ping', pingRouter);
+    router.use('/problems', problemRouter(service));
+    return router;
+};

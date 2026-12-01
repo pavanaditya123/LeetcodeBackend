@@ -1,57 +1,28 @@
-import { NextFunction, Request, Response } from "express";
-import { AnyZodObject } from "zod";
-import logger from "../config/logger.config";
+import { NextFunction, Request, Response } from 'express';
+import { ZodTypeAny } from 'zod';
+
+type Part = 'body' | 'query' | 'params';
 
 /**
- * 
- * @param schema - Zod schema to validate the request body
- * @returns - Middleware function to validate the request body
+ * Validates one part of the request with a Zod schema. The parsed (typed,
+ * coerced, unknown-keys-stripped) value goes to res.locals[part]; for the
+ * body it also replaces req.body. Invalid input gets a 400 listing every issue.
  */
-export const validateRequestBody = (schema: AnyZodObject) => {
-    return async (req: Request, res: Response, next: NextFunction) => {
-        try {
-
-            logger.info("Validating request body");
-            await schema.parseAsync(req.body);
-            logger.info("Request body is valid");
-            next();
-
-        } catch (error) {
-            // If the validation fails, 
-            logger.error("Request body is invalid");
+export const validate = (schema: ZodTypeAny, part: Part = 'body') =>
+    async (req: Request, res: Response, next: NextFunction) => {
+        const result = await schema.safeParseAsync(req[part] ?? {});
+        if (!result.success) {
             res.status(400).json({
-                message: "Invalid request body",
                 success: false,
-                error: error
+                message: `Invalid request ${part}`,
+                issues: result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
             });
-            
+            return;
         }
-    }
-}
+        res.locals[part] = result.data;
+        if (part === 'body') req.body = result.data;
+        next();
+    };
 
-/**
- * 
- * @param schema - Zod schema to validate the request body
- * @returns - Middleware function to validate the request query params
- */
-export const validateQueryParams = (schema: AnyZodObject) => {
-    return async (req: Request, res: Response, next: NextFunction) => {
-        try {
-
-            await schema.parseAsync(req.query);
-            console.log("Query params are valid");
-            next();
-
-        } catch (error) {
-            // If the validation fails, 
-
-            res.status(400).json({
-                message: "Invalid query params",
-                success: false,
-                error: error
-            });
-            
-        }
-    }
-}
-
+export const validateRequestBody = (schema: ZodTypeAny) => validate(schema, 'body');
+export const validateQueryParams = (schema: ZodTypeAny) => validate(schema, 'query');

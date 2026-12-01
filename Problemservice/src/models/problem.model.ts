@@ -72,12 +72,13 @@ const problemSchema = new mongoose.Schema<IProblem>({
 )
 
 
-problemSchema.index({title:1});
-problemSchema.index({difficulty:1})
-//this is bascially a comound index which will help us to fetch the problems based on difficulty and also sort them based on createdat  sso that if i get the  newer question wiht easy or medium or hard....
-problemSchema.index({
-    difficulty: 1,
-    createdAt: -1
-}); 
+// Indexes match the queries the API actually runs:
+// - `title` is already indexed by `unique: true`.
+// - List by difficulty, newest first, with _id as a tie-breaker so cursor
+//   pagination is stable even when two problems share a createdAt.
+// - The same ordering without a difficulty filter.
+// `difficulty` alone is covered by the compound index's prefix.
+problemSchema.index({ difficulty: 1, createdAt: -1, _id: -1 });
+problemSchema.index({ createdAt: -1, _id: -1 });
 
 export const Problem=mongoose.model<IProblem>('Problem',problemSchema);

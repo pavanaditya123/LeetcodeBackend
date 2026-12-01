@@ -2,27 +2,18 @@ import mongoose from 'mongoose';
 import logger from './logger.config';
 import { serverConfig } from '.';
 
-export const connectDB=async()=>{
-    try{
-        const dburi=serverConfig.DB_URL;
-        await mongoose.connect(dburi);
-        logger.info('Connected to MongoDB successfully');
-        mongoose.connection.on("error",(err)=>{
-            logger.error('MongoDB connection error:',err);
-        });
-        mongoose.connection.on("disconnected",()=>{
-            logger.warn('MongoDB connection lost. Attempting to reconnect...');
-        });
-        process.on("SIGINT",async()=>{
-            await mongoose.connection.close();
-            logger.info('MongoDB connection closed due to app termination');
-            process.exit(0);
-        });
-    }
-    catch(error)
-    {
-        logger.error('Error connecting to MongoDB',error);
-        process.exit(1);
-    }
+export async function connectDB(url = serverConfig.DB_URL) {
+    mongoose.connection.on('error', (err) => logger.error('MongoDB connection error', { err: String(err) }));
+    mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
+    await mongoose.connect(url, {
+        maxPoolSize: serverConfig.MONGO_POOL_SIZE,
+        serverSelectionTimeoutMS: 5_000,
+    });
+    logger.info('Connected to MongoDB', { maxPoolSize: serverConfig.MONGO_POOL_SIZE });
 }
 
+export async function disconnectDB() {
+    await mongoose.disconnect();
+}
+
+export const isDBReady = () => mongoose.connection.readyState === 1;
